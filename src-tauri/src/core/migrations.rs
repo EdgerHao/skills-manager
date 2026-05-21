@@ -2,7 +2,7 @@ use anyhow::{bail, Context, Result};
 use rusqlite::Connection;
 
 /// Current schema version. Bump this when adding a new migration.
-const LATEST_VERSION: u32 = 4;
+const LATEST_VERSION: u32 = 5;
 
 /// Run all pending migrations on the database.
 ///
@@ -44,14 +44,15 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Execute a single migration step: version N → N+1.
+/// Execute a single migration step: version N -> N+1.
 fn migrate_step(conn: &Connection, from_version: u32) -> Result<()> {
     match from_version {
         0 => migrate_v0_to_v1(conn),
         1 => migrate_v1_to_v2(conn),
         2 => migrate_v2_to_v3(conn),
         3 => migrate_v3_to_v4(conn),
-        _ => bail!("unknown migration version: {from_version}"),
+        4 => migrate_v4_to_v5(conn),
+        _ => bail!("unknown migration version: {}", from_version),
     }
 }
 
@@ -170,6 +171,26 @@ fn migrate_v0_to_v1(conn: &Connection) -> Result<()> {
             PRIMARY KEY(skill_id, tag)
         );
         CREATE INDEX IF NOT EXISTS idx_skill_tags_tag ON skill_tags(tag);
+        
+        CREATE TABLE IF NOT EXISTS mcp_servers (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT,
+            command TEXT NOT NULL,
+            args TEXT NOT NULL,
+            env TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER,
+            updated_at INTEGER
+        );
+        
+        CREATE TABLE IF NOT EXISTS mcp_server_tools (
+            server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
+            tool_key TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            synced_at INTEGER,
+            PRIMARY KEY(server_id, tool_key)
+        );
         ",
     )?;
 
@@ -240,6 +261,34 @@ fn migrate_v3_to_v4(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// v4 → v5: Add MCP server tables.
+fn migrate_v4_to_v5(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS mcp_servers (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT,
+            command TEXT NOT NULL,
+            args TEXT NOT NULL,
+            env TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            created_at INTEGER,
+            updated_at INTEGER
+        );
+        
+        CREATE TABLE IF NOT EXISTS mcp_server_tools (
+            server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
+            tool_key TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            synced_at INTEGER,
+            PRIMARY KEY(server_id, tool_key)
+        );
+        ",
+    )?;
+    Ok(())
+}
+
 // ── Helpers ──
 
 fn add_column_if_missing(
@@ -307,6 +356,8 @@ mod tests {
         assert!(tables.contains(&"projects".to_string()));
         assert!(tables.contains(&"skill_tags".to_string()));
         assert!(tables.contains(&"scenario_skill_tools".to_string()));
+        assert!(tables.contains(&"mcp_servers".to_string()));
+        assert!(tables.contains(&"mcp_server_tools".to_string()));
     }
 
     #[test]

@@ -25,6 +25,7 @@ pub struct ToolInfoDto {
     pub is_custom: bool,
     pub has_path_override: bool,
     pub project_relative_skills_dir: Option<String>,
+    pub mcp_config_dir: Option<String>,
 }
 
 /// Sync active scenario skills to a single tool.
@@ -67,6 +68,7 @@ pub async fn get_tool_status(
                 is_custom: info.is_custom,
                 has_path_override: info.has_path_override,
                 project_relative_skills_dir: info.project_relative_skills_dir,
+                mcp_config_dir: info.mcp_config_dir,
             })
             .collect();
         Ok(result)

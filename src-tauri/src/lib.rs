@@ -519,6 +519,16 @@ pub fn run() {
             commands::projects::reorder_projects,
             commands::scenarios::get_scenario_skill_order,
             commands::scenarios::reorder_scenario_skills,
+            // MCP
+            commands::mcp::get_mcp_servers,
+            commands::mcp::get_mcp_server,
+            commands::mcp::save_mcp_server,
+            commands::mcp::delete_mcp_server,
+            commands::mcp::get_mcp_server_links,
+            commands::mcp::get_mcp_servers_for_tool,
+            commands::mcp::update_mcp_server_link,
+            commands::mcp::sync_mcp_to_tool,
+            commands::mcp::scan_existing_mcp_configs,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

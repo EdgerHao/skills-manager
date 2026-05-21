@@ -1,6 +1,7 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -92,6 +93,27 @@ pub struct ScenarioSkillToolToggleRecord {
     pub tool: String,
     pub enabled: bool,
     pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct McpServer {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: HashMap<String, String>,
+    pub enabled: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct McpServerToolLink {
+    pub server_id: String,
+    pub tool_key: String,
+    pub enabled: bool,
+    pub synced_at: Option<i64>,
 }
 
 impl SkillStore {
@@ -1156,6 +1178,108 @@ impl SkillStore {
         }
         Ok(map)
     }
+
+    // ── MCP Servers ──
+
+    pub fn get_all_mcp_servers(&self) -> Result<Vec<McpServer>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, name, description, command, args, env, enabled, created_at, updated_at
+             FROM mcp_servers
+             ORDER BY name",
+        )?;
+        let rows = stmt.query_map([], map_mcp_server_row)?;
+        Ok(rows.filter_map(|r| r.ok()).collect())
+    }
+
+    pub fn get_mcp_server(&self, id: &str) -> Result<Option<McpServer>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, name, description, command, args, env, enabled, created_at, updated_at
+             FROM mcp_servers WHERE id = ?1",
+        )?;
+        let mut rows = stmt.query_map(params![id], map_mcp_server_row)?;
+        Ok(rows.next().and_then(|r| r.ok()))
+    }
+
+    pub fn save_mcp_server(&self, server: &McpServer) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        let args_json = serde_json::to_string(&server.args)?;
+        let env_json = serde_json::to_string(&server.env)?;
+        conn.execute(
+            "INSERT INTO mcp_servers (
+                id, name, description, command, args, env, enabled, created_at, updated_at
+             )
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                description = excluded.description,
+                command = excluded.command,
+                args = excluded.args,
+                env = excluded.env,
+                enabled = excluded.enabled,
+                updated_at = excluded.updated_at",
+            params![
+                server.id,
+                server.name,
+                server.description,
+                server.command,
+                args_json,
+                env_json,
+                server.enabled,
+                server.created_at,
+                server.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_mcp_server(&self, id: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute("DELETE FROM mcp_servers WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    pub fn get_all_mcp_server_links(&self) -> Result<Vec<McpServerToolLink>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT server_id, tool_key, enabled, synced_at FROM mcp_server_tools",
+        )?;
+        let rows = stmt.query_map([], map_mcp_server_link_row)?;
+        Ok(rows.filter_map(|r| r.ok()).collect())
+    }
+
+    pub fn get_mcp_servers_for_tool(&self, tool_key: &str) -> Result<Vec<McpServerToolLink>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT server_id, tool_key, enabled, synced_at
+             FROM mcp_server_tools WHERE tool_key = ?1",
+        )?;
+        let rows = stmt.query_map(params![tool_key], map_mcp_server_link_row)?;
+        Ok(rows.filter_map(|r| r.ok()).collect())
+    }
+
+    pub fn save_mcp_server_link(&self, link: &McpServerToolLink) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO mcp_server_tools (server_id, tool_key, enabled, synced_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(server_id, tool_key) DO UPDATE SET
+                enabled = excluded.enabled,
+                synced_at = excluded.synced_at",
+            params![link.server_id, link.tool_key, link.enabled, link.synced_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_central_repo_path(&self) -> Result<PathBuf> {
+        let path = self.get_setting("central_repo_path")?;
+        let path = path.unwrap_or_else(|| {
+            let home = dirs::home_dir().expect("could not get home directory");
+            home.join(".skills-manager").to_string_lossy().to_string()
+        });
+        Ok(PathBuf::from(path))
+    }
 }
 
 fn map_skill_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<SkillRecord> {
@@ -1179,5 +1303,32 @@ fn map_skill_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<SkillRecord> {
         update_status: row.get(16)?,
         last_checked_at: row.get(17)?,
         last_check_error: row.get(18)?,
+    })
+}
+
+fn map_mcp_server_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<McpServer> {
+    let args_str: String = row.get(4)?;
+    let args: Vec<String> = serde_json::from_str(&args_str).unwrap_or_default();
+    let env_str: String = row.get(5)?;
+    let env: HashMap<String, String> = serde_json::from_str(&env_str).unwrap_or_default();
+    Ok(McpServer {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        description: row.get(2)?,
+        command: row.get(3)?,
+        args,
+        env,
+        enabled: row.get::<_, i32>(6)? != 0,
+        created_at: row.get(7)?,
+        updated_at: row.get(8)?,
+    })
+}
+
+fn map_mcp_server_link_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<McpServerToolLink> {
+    Ok(McpServerToolLink {
+        server_id: row.get(0)?,
+        tool_key: row.get(1)?,
+        enabled: row.get::<_, i32>(2)? != 0,
+        synced_at: row.get(3)?,
     })
 }

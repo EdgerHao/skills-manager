@@ -628,3 +628,131 @@ export const importGlobalLocalSkillToCenter = (agent: string, skillRelativePath:
 
 export const updateGlobalLocalSkillFromCenter = (agent: string, skillRelativePath: string) =>
   invoke<void>("update_global_local_skill_from_center", { agent, skillRelativePath });
+
+// ── MCP ──
+
+export interface McpServerToolLink {
+  id: string;
+  mcp_server_id: string;
+  tool_key: string;
+  enabled: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface McpServer {
+  id: string;
+  name: string;
+  description: string | null;
+  config_path: string;
+  is_active: boolean;
+  last_connected_at: number | null;
+  created_at: number;
+  updated_at: number;
+  tool_links: McpServerToolLink[];
+}
+
+export const getMcpServers = () =>
+  invoke<McpServer[]>("get_mcp_servers");
+
+export const getMcpServer = (id: string) =>
+  invoke<McpServer | null>("get_mcp_server", { id });
+
+export const createMcpServer = (
+  name: string,
+  description: string | null,
+  configPath: string
+) =>
+  invoke<McpServer>("create_mcp_server", {
+    name,
+    description,
+    configPath
+  });
+
+export const updateMcpServer = (
+  id: string,
+  name: string,
+  description: string | null,
+  configPath: string
+) =>
+  invoke<void>("update_mcp_server", {
+    id,
+    name,
+    description,
+    configPath
+  });
+
+export const deleteMcpServer = (id: string) =>
+  invoke<void>("delete_mcp_server", { id });
+
+export const setMcpServerActive = (id: string, isActive: boolean) =>
+  invoke<void>("set_mcp_server_active", { id, isActive });
+
+export const syncMcpConfig = () =>
+  invoke<void>("sync_mcp_config");
+
+export const scanExistingMcpServers = () =>
+  invoke<McpServer[]>("scan_existing_mcp_servers");
+
+export const linkMcpServerToTool = (
+  mcpServerId: string,
+  toolKey: string,
+  enabled: boolean
+) =>
+  invoke<void>("link_mcp_server_to_tool", {
+    mcpServerId,
+    toolKey,
+    enabled
+  });
+
+export const unlinkMcpServerFromTool = (
+  mcpServerId: string,
+  toolKey: string
+) =>
+  invoke<void>("unlink_mcp_server_from_tool", {
+    mcpServerId,
+    toolKey
+  });
+
+export const setMcpServerToolEnabled = (
+  mcpServerId: string,
+  toolKey: string,
+  enabled: boolean
+) =>
+  invoke<void>("set_mcp_server_tool_enabled", {
+    mcpServerId,
+    toolKey,
+    enabled
+  });
+
+export interface McpConfigSyncResult {
+  added: number;
+  updated: number;
+  removed: number;
+}
+
+export const syncMcpConfigWithResult = () =>
+  invoke<McpConfigSyncResult>("sync_mcp_config_with_result");
+
+export const getToolMcpServers = (toolKey: string) =>
+  invoke<McpServer[]>("get_tool_mcp_servers", { toolKey });
+
+export const getMcpServerTools = (mcpServerId: string) =>
+  invoke<string[]>("get_mcp_server_tools", { mcpServerId });
+
+export interface McpServerWithTools {
+  server: McpServer;
+  available_tools: string[];
+}
+
+export const getMcpServersWithTools = () =>
+  invoke<McpServerWithTools[]>("get_mcp_servers_with_tools");
+
+export interface McpServerConnectionStatus {
+  id: string;
+  is_connected: boolean;
+  last_error: string | null;
+}
+
+export const testMcpServerConnection = (id: string) =>
+  invoke<McpServerConnectionStatus>("test_mcp_server_connection", { id });

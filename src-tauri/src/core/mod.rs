@@ -9,6 +9,7 @@ pub mod git_fetcher;
 pub mod install_cancel;
 pub mod installer;
 pub mod log_sanitize;
+pub mod mcp_service;
 pub mod migrations;
 pub mod panic_log;
 pub mod project_scanner;

@@ -29,6 +29,10 @@ pub struct ToolAdapter {
     /// differs from the project path (`.opencode/skills`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_relative_skills_dir: Option<String>,
+    /// Optional relative path to MCP configuration directory for this tool.
+    /// When set, enables MCP config sync for this tool.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative_mcp_config_dir: Option<String>,
 }
 
 /// Serializable custom tool definition stored in settings.
@@ -39,6 +43,9 @@ pub struct CustomToolDef {
     pub skills_dir: String,
     #[serde(default)]
     pub project_relative_skills_dir: Option<String>,
+    /// Optional absolute path to MCP configuration directory for this custom tool.
+    #[serde(default)]
+    pub mcp_config_dir: Option<String>,
 }
 
 impl ToolAdapter {
@@ -83,6 +90,22 @@ impl ToolAdapter {
         self.project_relative_skills_dir
             .as_deref()
             .unwrap_or(&self.relative_skills_dir)
+    }
+
+    /// Returns the absolute path to this tool's MCP configuration directory, if configured.
+    pub fn mcp_config_dir(&self) -> Option<PathBuf> {
+        if self.is_custom {
+            None // For custom tools, we'd handle it differently
+        } else if let Some(ref rel) = self.relative_mcp_config_dir {
+            let candidates = Self::candidate_paths(rel);
+            candidates
+                .iter()
+                .find(|p| p.exists())
+                .cloned()
+                .or_else(|| candidates.first().cloned())
+        } else {
+            None
+        }
     }
 
     /// Returns all directories to scan for skills: the primary skills_dir plus any additional scan dirs.
@@ -150,6 +173,7 @@ pub fn default_tool_adapters() -> Vec<ToolAdapter> {
             is_custom: false,
             recursive_scan: false,
             project_relative_skills_dir: None,
+            relative_mcp_config_dir: Some(".claude/mcp".into()),
         },
         ToolAdapter {
             // Codex reads user-level skills only from `~/.agents/skills` per the
@@ -686,6 +710,7 @@ pub fn all_tool_adapters(store: &crate::core::skill_store::SkillStore) -> Vec<To
             is_custom: true,
             recursive_scan: false,
             project_relative_skills_dir: None,
+            relative_mcp_config_dir: None, // Custom tools will have their own handling
         });
     }
 
