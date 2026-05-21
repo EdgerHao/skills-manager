@@ -269,21 +269,24 @@ fn migrate_v4_to_v5(conn: &Connection) -> Result<()> {
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             description TEXT,
-            command TEXT NOT NULL,
-            args TEXT NOT NULL,
-            env TEXT NOT NULL,
-            enabled INTEGER NOT NULL DEFAULT 1,
+            config_path TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            last_connected_at INTEGER,
             created_at INTEGER,
             updated_at INTEGER
         );
         
         CREATE TABLE IF NOT EXISTS mcp_server_tools (
-            server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
+            id TEXT PRIMARY KEY,
+            mcp_server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
             tool_key TEXT NOT NULL,
             enabled INTEGER NOT NULL DEFAULT 1,
-            synced_at INTEGER,
-            PRIMARY KEY(server_id, tool_key)
+            created_at INTEGER,
+            updated_at INTEGER,
+            PRIMARY KEY(id)
         );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_mcp_server_tools_unique 
+            ON mcp_server_tools(mcp_server_id, tool_key);
         ",
     )?;
     Ok(())

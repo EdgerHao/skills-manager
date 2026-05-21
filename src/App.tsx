@@ -11,6 +11,7 @@ import { GlobalWorkspace } from "./views/GlobalWorkspace";
 import { InstallSkills } from "./views/InstallSkills";
 import { Settings } from "./views/Settings";
 import { ProjectDetail } from "./views/ProjectDetail";
+import { McpServers } from "./views/McpServers";
 
 function ThemedToaster() {
   const { resolvedTheme } = useThemeContext();
@@ -42,6 +43,7 @@ function App() {
               <Route path="/global-workspace/:agentKey" element={<GlobalWorkspace />} />
               <Route path="/install" element={<InstallSkills />} />
               <Route path="/project/:id" element={<ProjectDetail />} />
+              <Route path="/mcp" element={<McpServers />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
           </Routes>

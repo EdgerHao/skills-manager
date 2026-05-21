@@ -11,7 +11,8 @@
     "newScenario": "New Preset",
     "projects": "Project Workspaces",
     "addProject": "Link Project",
-    "settings": "Settings"
+    "settings": "Settings",
+    "mcp": "MCP Services"
   },
   "help": {
     "eyebrow": "Guide",
@@ -815,5 +816,43 @@
         "diverged": "Conflict"
       }
     }
+  },
+  "mcp": {
+    "title": "MCP Services",
+    "addServer": "Add MCP Server",
+    "createServer": "Create",
+    "editServer": "Edit MCP Server",
+    "serverName": "Server Name",
+    "serverNamePlaceholder": "My MCP Server",
+    "description": "Description",
+    "descriptionPlaceholder": "Optional description",
+    "configPath": "Config File Path",
+    "configPathPlaceholder": "/path/to/mcp-config.json",
+    "configPathHint": "MCP configuration file (usually JSON format)",
+    "linkedTools": "Linked Agents",
+    "linkTool": "Link Agent",
+    "unlinkTool": "Unlink",
+    "linkedCount": "{{count}} agents linked",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "serverCreated": "MCP server created",
+    "serverUpdated": "MCP server updated",
+    "serverDeleted": "MCP server deleted",
+    "serverActivated": "MCP server activated",
+    "serverDeactivated": "MCP server deactivated",
+    "toolLinked": "Agent linked",
+    "toolUnlinked": "Agent unlinked",
+    "syncConfig": "Sync Config",
+    "scanServers": "Scan Servers",
+    "syncComplete": "Sync complete: added {{added}}, updated {{updated}}, removed {{removed}}",
+    "noServersFound": "No new MCP servers found",
+    "serversFound": "Found {{count}} MCP servers",
+    "noServers": "No MCP servers yet",
+    "noServersDesc": "Add MCP servers to manage AI assistant external tool capabilities.",
+    "searchPlaceholder": "Search MCP servers...",
+    "deleteConfirm": "Delete MCP server \"{{name}}\"?",
+    "nameAndPathRequired": "Please enter server name and config file path"
   }
 }
